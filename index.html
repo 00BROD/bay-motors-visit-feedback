@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How was your visit?</title>
+<style>
+  /* ===== Bay Motors — RED on BLACK + silver accents ===== */
+  :root{
+    --bg:#050505; --panel:#111113; --line:#2e2e33; --ink:#f5f5f7; --mut:#b3b3bd;
+    --red:#e11d1d; --red-deep:#b3151f; --silver:#c7ccd4; --r:16px;
+    --ff:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+    --ez:cubic-bezier(.16,1,.3,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--ff);-webkit-font-smoothing:antialiased}
+  body{min-height:100dvh;display:grid;place-items:center;padding:24px}
+  .card{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:24px;
+    padding:34px 26px 30px;box-shadow:0 40px 90px -50px #000,0 0 0 1px rgba(225,29,29,.12);text-align:center}
+  .logo{font-size:12px;letter-spacing:.20em;text-transform:uppercase;color:var(--red);font-weight:800;margin-bottom:22px}
+  h1{font-size:24px;line-height:1.18;letter-spacing:-.02em;font-weight:680;margin-bottom:8px}
+  .sub{color:var(--mut);font-size:14.5px;line-height:1.5;margin-bottom:26px}
+  .stars{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+  .star{font-size:40px;line-height:1;color:#3a3a42;cursor:pointer;background:none;border:none;padding:4px;
+    transition:transform .25s var(--ez),color .2s var(--ez)}
+  .star:hover{transform:translateY(-3px) scale(1.08)}
+  .star.lit{color:var(--red)}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px;min-height:16px}
+  .panel{margin-top:24px;opacity:0;max-height:0;overflow:hidden;transition:opacity .45s var(--ez),max-height .45s var(--ez)}
+  .panel.show{opacity:1;max-height:980px}
+  .big{display:block;width:100%;padding:15px;border-radius:14px;border:none;font:inherit;font-size:16px;font-weight:680;
+    cursor:pointer;text-decoration:none;transition:transform .2s var(--ez),filter .2s var(--ez)}
+  .big:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .big.g{background:var(--red);color:#fff}
+  .big.silver{background:var(--silver);color:#13131a}
+  .big:disabled{cursor:not-allowed;opacity:.62;transform:none;filter:none}
+  .big.vid{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px}
+  .big.vid:hover{border-color:var(--red)}
+  textarea,input{width:100%;background:#0d0d10;border:1px solid var(--line);border-radius:14px;
+    color:var(--ink);font:inherit;font-size:15px;padding:13px}
+  textarea{min-height:120px;
+    color:var(--ink);font:inherit;font-size:15px;padding:13px;resize:vertical;margin-bottom:12px}
+  input{margin-bottom:10px}
+  textarea:focus,input:focus{outline:none;border-color:var(--red)}
+  label.checkrow{display:flex;align-items:flex-start;gap:10px;text-align:left;color:var(--mut);font-size:12px;line-height:1.35;margin:2px 0 12px}
+  label.checkrow input{width:18px;height:18px;margin:0;accent-color:var(--red);flex:0 0 auto}
+  .msg-t{font-size:17px;font-weight:680;margin-bottom:6px}
+  .msg-d{font-size:14px;color:var(--mut);line-height:1.5;margin-bottom:18px}
+  .reward{border:1px solid rgba(225,29,29,.42);background:#170c0d;border-radius:14px;padding:12px;margin:14px 0;
+    color:#f1d5d5;font-size:13px;line-height:1.45;text-align:left}
+  .terms{font-size:11px;color:#777780;line-height:1.45;text-align:left;margin-top:10px}
+  .sharebox{display:none;margin-top:14px}
+  .sharelink{word-break:break-all;background:#0d0d10;border:1px solid var(--line);border-radius:12px;padding:10px;
+    color:var(--silver);font-size:12px;text-align:left;margin-bottom:10px}
+  .done .stars,.done .hint,.done h1.q,.done .sub.q{display:none}
+  .check{font-size:46px;color:var(--silver);margin-bottom:10px}
+  .foot{margin-top:22px;font-size:11px;color:#55555c}
+  .lang{position:fixed;top:16px;right:18px;background:none;border:1px solid var(--line);color:var(--mut);
+    font:inherit;font-size:12px;padding:5px 11px;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<button class="lang" id="langBtn">ES</button>
+<div class="card" id="card">
+  <div class="logo" id="logo">Bay Motors</div>
+  <h1 class="q" id="q">How was your visit?</h1>
+  <p class="sub q" id="sub">Tap a star. Your honest feedback helps a lot.</p>
+  <div class="stars" id="stars"></div>
+  <div class="hint" id="hint"></div>
+
+  <!-- service reminder signup: legal value hook for QR / Android / future reactivation -->
+  <div class="panel show" id="reminder">
+    <div class="msg-t" id="remT">Get your next service reminder</div>
+    <div class="msg-d" id="remD">We will text when your car is due, so you do not miss maintenance or overpay at the dealer.</div>
+    <div class="reward" id="rewardBox">Join the reminder list and get 10% off your next oil change, up to $30. No review required.</div>
+    <input id="remName" autocomplete="name" placeholder="Name">
+    <input id="remPhone" autocomplete="tel" inputmode="tel" placeholder="Mobile number">
+    <input id="remVehicle" autocomplete="off" placeholder="Vehicle, optional">
+    <label class="checkrow"><input id="remConsent" type="checkbox"><span id="consentText">I agree to receive service reminders and referral reward texts from Bay Motors. Reply STOP to opt out.</span></label>
+    <button class="big silver" id="remBtn">Join reminder list</button>
+    <div class="terms" id="remTerms">Reward is for joining the reminder program, not for leaving a review. One-time use. Expires in 90 days.</div>
+    <div class="sharebox" id="shareBox">
+      <div class="msg-t" id="shareT">Referral link ready</div>
+      <div class="msg-d" id="shareD">When a new customer uses your link and completes a paid service, both of you get 10% off, up to $30.</div>
+      <div class="sharelink" id="shareLink"></div>
+      <button class="big g" id="shareRewardBtn">Share referral link</button>
+    </div>
+  </div>
+
+  <!-- happy -->
+  <div class="panel" id="happy">
+    <div class="msg-t" id="happyT">Glad we got you back on the road! 🔧</div>
+    <div class="msg-d" id="happyD">Would you mind sharing that on Google? It takes 30 seconds and helps other drivers find an honest shop.</div>
+    <a class="big g" id="googleBtn" href="#" target="_blank" rel="noopener">Leave a Google review →</a>
+    <a class="big vid" id="videoBtn" href="#" target="_blank" rel="noopener" style="display:none">Record a 15-sec video 🎥</a>
+  </div>
+
+  <!-- referral ask (after a 5-star) -->
+  <div class="panel" id="refer">
+    <div class="msg-t" id="refT">One more quick favor 🙏</div>
+    <div class="msg-d" id="refD">Know someone who needs an honest mechanic? Send them our way.</div>
+    <a class="big silver" id="referBtn" href="#">Share with a friend →</a>
+  </div>
+
+  <!-- lower rating: recovery is offered first, but Google remains available -->
+  <div class="panel" id="recover">
+    <div class="msg-t" id="recT">Thank you for the honest feedback.</div>
+    <div class="msg-d" id="recD">We would love the chance to make it right. Tell the owner directly, or leave your public review either way.</div>
+    <textarea id="fb" placeholder="What could we have done better?"></textarea>
+    <button class="big silver" id="sendBtn">Send privately to the owner</button>
+    <a class="big vid" id="googleBtn2" href="#" target="_blank" rel="noopener">Leave a Google review instead</a>
+  </div>
+
+  <!-- thank-you (after recovery submit) -->
+  <div class="panel" id="thanks">
+    <div class="check">✓</div>
+    <div class="msg-t" id="thxT">Thank you. We hear you.</div>
+    <div class="msg-d" id="thxD">The owner has been notified personally and will follow up. We appreciate you giving us the chance to fix it.</div>
+  </div>
+
+  <div class="foot" id="foot">Your feedback is private unless you choose to post publicly.</div>
+</div>
+
+<script>
+  // ===== PER-CLIENT CONFIG =====
+  window.CFG = {
+    business: "Bay Motors",
+    googleReviewUrl: "https://search.google.com/local/writereview?placeid=ChIJNWoIkt2Vj4ARNJjK0w0VWvk",
+    collectEndpoint: "/api/feedback",
+    clientId: "bay-motors",
+    videoTestimonialUrl: "",   // optional Senja/VideoAsk link — empty hides the CTA
+    referralUrl: ""            // optional referral/share link — empty falls back to native share
+  };
+
+  const T = {
+    en:{q:"How was your visit?",sub:"Tap a star. Your honest feedback helps a lot.",
+      happyT:"Glad we got you back on the road! 🔧",happyD:"Would you mind sharing that on Google? It takes 30 seconds and helps other drivers find an honest shop.",
+      google:"Leave a Google review →",google2:"Leave a Google review instead",
+      recT:"Thank you for the honest feedback.",recD:"We would love the chance to make it right. Tell the owner directly, or leave your public review either way.",
+      ph:"What could we have done better?",send:"Send privately to the owner",thxT:"Thank you. We hear you.",
+      thxD:"The owner has been notified personally and will follow up. We appreciate you giving us the chance to fix it.",
+      foot:"Honest feedback helps us improve. You can always choose to post publicly.",lang:"ES",sending:"Sending…",
+      video:"Record a 15-sec video 🎥",refT:"One more quick favor 🙏",
+      refD:"Know someone who needs an honest mechanic? Send them our way.",
+      refBtn:"Share with a friend →",shareText:"You have to check out",
+      remT:"Get your next service reminder",remD:"We will text when your car is due, so you do not miss maintenance or overpay at the dealer.",
+      reward:"Join the reminder list and get 10% off your next oil change, up to $30. No review required.",
+      name:"Name",phone:"Mobile number",vehicle:"Vehicle, optional",
+      consent:"I agree to receive service reminders and referral reward texts from Bay Motors. Reply STOP to opt out.",
+      join:"Join reminder list",terms:"Reward is for joining the reminder program, not for leaving a review. One-time use. Expires in 90 days.",
+      missing:"Add your name, mobile number, and consent to join.",joined:"You are on the list.",
+      shareT:"Referral link ready",shareD:"When a new customer uses your link and completes a paid service, both of you get 10% off, up to $30.",
+      shareReward:"Share referral link",copy:"Copy link"},
+    es:{q:"¿Cómo estuvo tu visita?",sub:"Toca una estrella. Tu opinión honesta nos ayuda mucho.",
+      happyT:"¡Qué bueno que te dejamos listo para el camino! 🔧",happyD:"¿Nos ayudarías compartiéndolo en Google? Toma 30 segundos y ayuda a otros conductores a encontrar un taller honesto.",
+      google:"Dejar reseña en Google →",google2:"Dejar mi reseña en Google",
+      recT:"Gracias por tu sinceridad.",recD:"Nos encantaría la oportunidad de mejorarlo. Habla directo con el dueño, o deja tu reseña pública de todos modos.",
+      ph:"¿Qué pudimos hacer mejor?",send:"Enviar en privado al dueño",thxT:"Gracias. Te escuchamos.",
+      thxD:"El dueño ya fue notificado personalmente y dará seguimiento. Gracias por darnos la oportunidad de mejorar.",
+      foot:"Tu opinión honesta nos ayuda a mejorar. Siempre puedes elegir publicar tu reseña.",lang:"EN",sending:"Enviando…",
+      video:"Graba un video de 15 seg 🎥",refT:"Un favor rápido más 🙏",
+      refD:"¿Conoces a alguien que necesite un mecánico honesto? Mándalo con nosotros.",
+      refBtn:"Compartir con un amigo →",shareText:"Tienes que conocer a",
+      remT:"Recibe recordatorio para tu próximo servicio",remD:"Te avisamos cuando tu carro ya necesita servicio, para que no se te pase mantenimiento ni pagues de más en el dealer.",
+      reward:"Únete a la lista de recordatorios y recibe 10% de descuento en tu próximo cambio de aceite, hasta $30. No requiere reseña.",
+      name:"Nombre",phone:"Número móvil",vehicle:"Vehículo, opcional",
+      consent:"Acepto recibir recordatorios de servicio y mensajes de recompensas de Bay Motors. Responde STOP para cancelar.",
+      join:"Unirme a recordatorios",terms:"La recompensa es por unirte al programa de recordatorios, no por dejar una reseña. Un solo uso. Expira en 90 días.",
+      missing:"Agrega tu nombre, número móvil y consentimiento para unirte.",joined:"Ya estás en la lista.",
+      shareT:"Tu link de referido está listo",shareD:"Cuando un cliente nuevo usa tu link y completa un servicio pagado, ambos reciben 10% de descuento, hasta $30.",
+      shareReward:"Compartir link de referido",copy:"Copiar link"}
+  };
+
+  const qs = new URLSearchParams(location.search);
+  const name = qs.get('c') || '';
+  const token = qs.get('t') || '';
+  const referredBy = (qs.get('ref') || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32);
+  let lang = (qs.get('lang')||navigator.language||'en').toLowerCase().startsWith('es') ? 'es':'en';
+
+  const $ = id => document.getElementById(id);
+  $('logo').textContent = window.CFG.business;
+  $('googleBtn').href = window.CFG.googleReviewUrl;
+  $('googleBtn2').href = window.CFG.googleReviewUrl;
+  if(window.CFG.videoTestimonialUrl){ $('videoBtn').href=window.CFG.videoTestimonialUrl; $('videoBtn').style.display='block'; }
+
+  function applyLang(){
+    const t = T[lang];
+    $('q').textContent = t.q; $('sub').textContent = t.sub; $('happyT').textContent=t.happyT; $('happyD').textContent=t.happyD;
+    $('googleBtn').textContent=t.google; $('googleBtn2').textContent=t.google2; $('recT').textContent=t.recT; $('recD').textContent=t.recD;
+    $('fb').placeholder=t.ph; $('sendBtn').textContent=t.send; $('thxT').textContent=t.thxT; $('thxD').textContent=t.thxD;
+    $('foot').textContent=t.foot; $('langBtn').textContent=t.lang;
+    $('videoBtn').textContent=t.video; $('refT').textContent=t.refT; $('refD').textContent=t.refD; $('referBtn').textContent=t.refBtn;
+    $('remT').textContent=t.remT; $('remD').textContent=t.remD; $('rewardBox').textContent=t.reward;
+    $('remName').placeholder=t.name; $('remPhone').placeholder=t.phone; $('remVehicle').placeholder=t.vehicle;
+    $('consentText').textContent=t.consent; $('remBtn').textContent=t.join; $('remTerms').textContent=t.terms;
+    $('shareT').textContent=t.shareT; $('shareD').textContent=t.shareD; $('shareRewardBtn').textContent=t.shareReward;
+  }
+  applyLang();
+  $('langBtn').onclick=()=>{lang=lang==='en'?'es':'en';applyLang();};
+  if(name){ $('remName').value=name; }
+
+  const starsEl=$('stars'); let chosen=0;
+  for(let i=1;i<=5;i++){
+    const b=document.createElement('button');b.className='star';b.textContent='★';b.dataset.v=i;
+    b.onmouseenter=()=>paint(i); b.onmouseleave=()=>paint(chosen); b.onclick=()=>pick(i);
+    starsEl.appendChild(b);
+  }
+  const starEls=[...document.querySelectorAll('.star')];
+  function paint(n){starEls.forEach((s,i)=>s.classList.toggle('lit',i<n));}
+
+  function pick(v){
+    chosen=v; paint(v);
+    $('happy').classList.remove('show'); $('recover').classList.remove('show');
+    if(v>=4){ $('happy').classList.add('show'); track('rating',{rating:v,branch:'google'}); }
+    else { $('recover').classList.add('show'); track('rating',{rating:v,branch:'recovery'}); }
+  }
+
+  const canShare = !!navigator.share, hasRefUrl = !!window.CFG.referralUrl;
+  $('googleBtn').addEventListener('click',()=>{
+    if(canShare || hasRefUrl){ setTimeout(()=>{ $('refer').classList.add('show'); track('referral_shown',{}); },900); }
+  });
+  $('referBtn').onclick=async (e)=>{
+    e.preventDefault();
+    const t=T[lang], shareUrl=window.CFG.referralUrl||window.CFG.googleReviewUrl;
+    track('referral_click',{});
+    if(canShare){ try{ await navigator.share({title:window.CFG.business,text:`${t.shareText} ${window.CFG.business}`,url:shareUrl}); }catch(_){} }
+    else { window.open(shareUrl,'_blank','noopener'); }
+  };
+
+  $('remBtn').onclick=async ()=>{
+    const t=T[lang], customerName=$('remName').value.trim(), phone=$('remPhone').value.trim(), vehicle=$('remVehicle').value.trim();
+    if(!customerName || !phone || !$('remConsent').checked){
+      $('remTerms').textContent=t.missing;
+      return;
+    }
+    $('remBtn').textContent=t.sending; $('remBtn').disabled=true;
+    const payload={client_id:window.CFG.clientId,type:referredBy?'referral_lead':'service_reminder_signup',
+      customer_name:customerName,phone,vehicle,referred_by:referredBy,consent:true,lang,token,ts:new Date().toISOString()};
+    try{
+      const res=await fetch(window.CFG.collectEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(data.error||'signup_failed');
+      $('remTerms').textContent=t.joined;
+      if(data.referral_url){
+        $('shareLink').textContent=data.referral_url;
+        $('shareBox').style.display='block';
+        $('shareRewardBtn').onclick=async()=>{
+          const text=`${t.shareText} ${window.CFG.business}. ${t.shareD}`;
+          if(navigator.share){ try{ await navigator.share({title:window.CFG.business,text,url:data.referral_url}); }catch(_){} }
+          else { await navigator.clipboard?.writeText(data.referral_url); $('shareRewardBtn').textContent=t.copy; }
+        };
+      }
+      track('service_reminder_signup',{referred:!!referredBy});
+    }catch(e){
+      $('remTerms').textContent='Could not save right now. Please try again.';
+      $('remBtn').disabled=false; $('remBtn').textContent=t.join;
+    }
+  };
+
+  $('sendBtn').onclick=async ()=>{
+    const text=$('fb').value.trim();
+    $('sendBtn').textContent=T[lang].sending; $('sendBtn').disabled=true;
+    const payload={client_id:window.CFG.clientId,type:'private_feedback',rating:chosen,
+      customer_name:name,token:token,feedback:text,lang:lang,ts:new Date().toISOString()};
+    try{ if(window.CFG.collectEndpoint){ await fetch(window.CFG.collectEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); } }
+    catch(e){ /* still show thanks; alert is best-effort */ }
+    $('recover').classList.remove('show');
+    $('card').classList.add('done');
+    $('thanks').classList.add('show');
+  };
+
+  function track(name,props){
+    try{ if(window.CFG.collectEndpoint){ navigator.sendBeacon && navigator.sendBeacon(window.CFG.collectEndpoint,
+      JSON.stringify({client_id:window.CFG.clientId,type:'gateway_event',event:name,props,token,ts:new Date().toISOString()})); } }catch(e){}
+  }
+</script>
+</body>
+</html>
